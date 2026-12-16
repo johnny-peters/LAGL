@@ -143,6 +143,7 @@
     var age = sanitizeNumberField(src.age, 12, 110);
     var heightCm = sanitizeNumberField(src.heightCm, 100, 230);
     var weightKg = sanitizeNumberField(src.weightKg, 25, 250);
+    var quickBarDone = Boolean(src.quickBarDone);
 
     return {
       conditions: conditions,
@@ -150,7 +151,8 @@
       sex: sex,
       age: age,
       heightCm: heightCm,
-      weightKg: weightKg
+      weightKg: weightKg,
+      quickBarDone: quickBarDone
     };
   }
 
@@ -208,7 +210,21 @@
       sex: prof.sex,
       age: prof.age,
       heightCm: prof.heightCm,
-      weightKg: prof.weightKg
+      weightKg: prof.weightKg,
+      quickBarDone: prof.quickBarDone
+    });
+  }
+
+  function markQuickBarDone() {
+    var prof = load();
+    return save({
+      conditions: prof.conditions,
+      allergensText: prof.allergensText,
+      sex: prof.sex,
+      age: prof.age,
+      heightCm: prof.heightCm,
+      weightKg: prof.weightKg,
+      quickBarDone: true
     });
   }
 
@@ -595,13 +611,15 @@
           nextConditions.push(cb.value);
         }
       });
+      var current = load();
       var saved = save({
         conditions: nextConditions,
         allergensText: allergenInput ? allergenInput.value : '',
         sex: sexSelect ? sexSelect.value : '',
         age: ageInput ? ageInput.value : '',
         heightCm: heightInput ? heightInput.value : '',
-        weightKg: weightInput ? weightInput.value : ''
+        weightKg: weightInput ? weightInput.value : '',
+        quickBarDone: current.quickBarDone
       });
       if (metricsHost) {
         metricsHost.innerHTML = renderMetricsSummaryHtml(saved);
@@ -636,7 +654,8 @@
           sex: '',
           age: '',
           heightCm: '',
-          weightKg: ''
+          weightKg: '',
+          quickBarDone: false
         });
         if (metricsHost) {
           metricsHost.innerHTML = renderMetricsSummaryHtml(cleared);
@@ -689,6 +708,7 @@
     load: load,
     save: save,
     toggleCondition: toggleCondition,
+    markQuickBarDone: markQuickBarDone,
     hasAnySetting: hasAnySetting,
     calculateBodyMetrics: calculateBodyMetrics,
     calculateRecipePortion: calculateRecipePortion,

@@ -366,6 +366,12 @@
     if (!bar) return;
     var esc = window.LAGL.content.escapeHtml;
     var prof = window.LAGL.profile.load();
+    if (prof.quickBarDone) {
+      bar.hidden = true;
+      bar.innerHTML = '';
+      return;
+    }
+    bar.hidden = false;
     var selectedSet = new Set(prof.conditions);
     var hasAny = window.LAGL.profile.hasAnySetting(prof);
     var quickList = window.LAGL.profile.QUICK_CONDITIONS || [];
@@ -419,6 +425,7 @@
     var moreAction = isMobileViewport() ? 'data-go-profile-tab="true"' : 'data-open-profile="true"';
 
     bar.innerHTML =
+      '<div class="quick-bar-content">' +
       '<span class="quick-bar-label">' +
       (hasAny ? '已启用忌口：' : '体检有这些异常？点一下自动避坑：') +
       '</span>' +
@@ -431,6 +438,10 @@
       '>' +
       (hasAny ? '更多设置…' : '更多异常/过敏原…') +
       '</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="quick-bar-footer">' +
+      '<button type="button" class="quick-done-btn" data-quick-done="true">完成</button>' +
       '</div>';
   }
 
@@ -1363,7 +1374,7 @@
 
     document.addEventListener('click', function (e) {
       var target = e.target.closest(
-        '[data-nav-module], [data-open-profile], [data-go-profile-tab], [data-open-recipe], [data-diet-tab], [data-select-recipe], [data-quick-condition], [data-cycle-recipe], [data-copy-recipe], [data-checkin], [data-mobile-tab], [data-mobile-open-module]'
+        '[data-nav-module], [data-open-profile], [data-go-profile-tab], [data-open-recipe], [data-diet-tab], [data-select-recipe], [data-quick-condition], [data-quick-done], [data-cycle-recipe], [data-copy-recipe], [data-checkin], [data-mobile-tab], [data-mobile-open-module]'
       );
       if (!target) return;
 
@@ -1390,6 +1401,12 @@
       if (target.hasAttribute('data-quick-condition')) {
         var cid = target.getAttribute('data-quick-condition');
         window.LAGL.profile.toggleCondition(cid);
+        return;
+      }
+
+      if (target.hasAttribute('data-quick-done')) {
+        window.LAGL.profile.markQuickBarDone();
+        showToast('已完成忌口设置，后续可在健康档案中随时调整');
         return;
       }
 
