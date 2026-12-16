@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "title": "LAGL · Live A Good Life",
+  "groups": [
+    {
+      "id": "body",
+      "title": "身体",
+      "modules": ["diet", "exercise", "sleep", "health"]
+    },
+    {
+      "id": "mind",
+      "title": "心智",
+      "modules": ["learning", "work", "mental"]
+    },
+    {
+      "id": "livelihood",
+      "title": "生计",
+      "modules": ["finance", "home"]
+    },
+    {
+      "id": "daily",
+      "title": "关系与日常",
+      "modules": ["relationships", "rhythm", "leisure"]
+    }
+  ],
+  "modules": {
+    "diet": {
+      "id": "diet",
+      "group": "body",
+      "title": "饮食",
+      "subtitle": "三餐结构、三大营养素占比与按体检档案过滤的每日食谱",
+      "guide": "content/diet/guide.md"
+    },
+    "exercise": {
+      "id": "exercise",
+      "group": "body",
+      "title": "运动",
+      "subtitle": "每日步数参考、每周最小有效训练量与走跑取舍",
+      "guide": "content/exercise/guide.md"
+    },
+    "sleep": {
+      "id": "sleep",
+      "group": "body",
+      "title": "睡眠",
+      "subtitle": "固定起床锚点、咖啡因截止线与睡前一小时降噪",
+      "guide": "content/sleep/guide.md"
+    },
+    "health": {
+      "id": "health",
+      "group": "body",
+      "title": "健康档案",
+      "subtitle": "常见体检异常项说明、复查节奏与本机忌口设置",
+      "guide": "content/health/guide.md"
+    },
+    "learning": {
+      "id": "learning",
+      "group": "mind",
+      "title": "学习",
+      "subtitle": "按主题精选短书单与每天 25–50 分钟的稳定投入",
+      "guide": "content/learning/guide.md"
+    },
+    "work": {
+      "id": "work",
+      "group": "mind",
+      "title": "工作",
+      "subtitle": "深度工作时段、周回顾与用作品积累长期能力",
+      "guide": "content/work/guide.md"
+    },
+    "mental": {
+      "id": "mental",
+      "group": "mind",
+      "title": "心理",
+      "subtitle": "情绪命名、压力卸载与何时寻求专业支持",
+      "guide": "content/mental/guide.md"
+    },
+    "finance": {
+      "id": "finance",
+      "group": "livelihood",
+      "title": "财务",
+      "subtitle": "现金流、应急金、债务、保障与长期分散的前瞻顺序",
+      "guide": "content/finance/guide.md"
+    },
+    "home": {
+      "id": "home",
+      "group": "livelihood",
+      "title": "居所",
+      "subtitle": "睡眠环境、最小收纳系统、一周家务、仪容与居家安全",
+      "guide": "content/home/guide.md"
+    },
+    "relationships": {
+      "id": "relationships",
+      "group": "daily",
+      "title": "关系",
+      "subtitle": "家人与朋友的固定联系、倾听方式与清晰边界",
+      "guide": "content/relationships/guide.md"
+    },
+    "rhythm": {
+      "id": "rhythm",
+      "group": "daily",
+      "title": "节律",
+      "subtitle": "一日骨架、周节奏与数字生活减噪原则",
+      "guide": "content/rhythm/guide.md"
+    },
+    "leisure": {
+      "id": "leisure",
+      "group": "daily",
+      "title": "休闲",
+      "subtitle": "主动休息与长期兴趣的最低维持剂量",
+      "guide": "content/leisure/guide.md"
+    }
+  },
+  "daily": {
+    "dietRecipes": [
+      "content/diet/day-01.md",
+      "content/diet/day-02.md",
+      "content/diet/day-03.md",
+      "content/diet/day-04.md",
+      "content/diet/day-05.md",
+      "content/diet/day-06.md",
+      "content/diet/day-07.md"
+    ],
+    "learningItems": [
+      {
+        "title": "固定 25–50 分钟单任务学习块",
+        "summary": "选定一天中精力最稳的一个时段，只读一本书或只练一项技能，手机放离手一米以外。",
+        "action": "结束前用三句话写出今天真正弄懂的一件事。"
+      },
+      {
+        "title": "书单读法：《掌控习惯》",
+        "summary": "拆解行为发生的提示、渴求、反应和奖赏，把好习惯设计成最省力的默认动作。",
+        "action": "挑一个想养成的动作，把它缩小到两分钟内就能开始。"
+      },
+      {
+        "title": "书单读法：《思考，快与慢》",
+        "summary": "识别直觉判断中的锚定效应、幸存者偏差与损失厌恶，在关键决定前放慢十秒。",
+        "action": "为本周最重要的一次决策写下「如果做错了，最可能错在哪里」。"
+      },
+      {
+        "title": "书单读法：《深度工作》",
+        "summary": "把高价值产出和零碎沟通分开排期，每天先完成最难的一块再处理消息。",
+        "action": "在日历上为明天锁出一个 45 分钟的免打扰时段。"
+      },
+      {
+        "title": "书单读法：《金字塔原理》",
+        "summary": "先给结论，再用三点以内并列或递进的论据支撑，让表达和写作一目了然。",
+        "action": "把今天要发的一段长消息改成「第一句结论 + 三条要点」。"
+      },
+      {
+        "title": "书单读法：《非暴力沟通》",
+        "summary": "区分客观观察与主观评判，直接说出感受和具体请求，减少无效争执。",
+        "action": "下一次表达不满时，先描述具体事实，再提出可执行的请求。"
+      },
+      {
+        "title": "书单读法：《金钱心理学》",
+        "summary": "理解财务结果多半取决于长期行为与留出余地，而不是精确预测短期走势。",
+        "action": "核对本月固定支出，确认下一次发薪日的自动储蓄比例。"
+      }
+    ],
+    "financeItems": [
+      {
+        "title": "第一步先看月度现金流",
+        "summary": "先算清「税后实得 − 必要固定支出」后的月度结余，结余为正才是所有财务安排的起点。"
+      },
+      {
+        "title": "留足 3–6 个月生活应急金",
+        "summary": "把 3 到 6 个月的刚性生活费单独放在随取随用的低风险账户里，用来应对失业、生病或突发大额开销。"
+      },
+      {
+        "title": "高息消费债永远排在投资前面",
+        "summary": "信用卡分期、高利率消费贷的确定成本往往高于稳健回报，有闲钱先按利率从高到低清偿。"
+      },
+      {
+        "title": "用基础保障兜住小概率大损失",
+        "summary": "先把医保、意外与大病相关的基础风险转移清楚，再考虑把长期不用的资金配置到波动资产中。"
+      },
+      {
+        "title": "只用长期不用的钱做分散配置",
+        "summary": "未来三年内要用的购房、教育或应急资金留在安全垫里；更长周期的结余通过低成本宽基分散持有，避免重仓押注单一方向。"
+      },
+      {
+        "title": "发薪日先转储蓄再安排消费",
+        "summary": "设定固定比例的自动转账，把储蓄当成第一笔固定账单，减少每个月靠意志力省钱的消耗。"
+      },
+      {
+        "title": "每年一次家庭资产负债体检",
+        "summary": "在固定月份核对一次净资产、紧急备用金覆盖月数、保单有效性与大额负债，平时少盯短期波动。"
+      }
+    ]
+  }
+}

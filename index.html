@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAGL · Live A Good Life</title>
+  <meta name="description" content="覆盖普通人生活十二个模块的最佳实践手册：饮食、运动、睡眠、健康档案、学习、工作、心理、财务、居所、关系、节律与休闲。" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <button
+          id="nav-toggle"
+          class="icon-btn mobile-only"
+          type="button"
+          aria-expanded="false"
+          aria-controls="sidebar"
+          aria-label="展开或收起模块导航"
+        >
+          <span class="hamburger" aria-hidden="true"></span>
+          <span>模块</span>
+        </button>
+        <a href="#today" class="brand" id="brand-link">
+          <span class="brand-mark">LAGL</span>
+          <span class="brand-sub">Live A Good Life</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <span id="source-badge" class="source-badge" title="正文读取来源">正在加载内容…</span>
+        <button
+          id="open-profile-btn"
+          class="profile-trigger"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="profile-drawer"
+        >
+          <span>健康档案</span>
+          <span id="profile-count-badge" class="count-pill">未设置</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="today-strip" id="today" aria-label="今日建议">
+    <div class="today-inner">
+      <div class="today-header">
+        <div>
+          <p class="today-kicker">今日生活面板</p>
+          <h1 class="today-date" id="today-date">加载日期中…</h1>
+        </div>
+        <div class="today-profile-summary" id="today-profile-summary"></div>
+      </div>
+
+      <div class="today-grid" id="today-grid">
+        <article class="today-card today-card-diet" id="today-diet-card">
+          <div class="card-head">
+            <span class="card-label">今日食谱</span>
+          </div>
+          <p class="muted">正在读取每日食谱…</p>
+        </article>
+
+        <article class="today-card today-card-steps" id="today-steps-card">
+          <div class="card-head">
+            <span class="card-label">今日步数</span>
+          </div>
+          <p class="muted">正在计算步数参考…</p>
+        </article>
+
+        <article class="today-card today-card-learning" id="today-learning-card">
+          <div class="card-head">
+            <span class="card-label">今日学习</span>
+          </div>
+          <p class="muted">正在读取学习条目…</p>
+        </article>
+
+        <article class="today-card today-card-finance" id="today-finance-card">
+          <div class="card-head">
+            <span class="card-label">今日财务前瞻</span>
+          </div>
+          <p class="muted">正在读取财务原则…</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="生活模块导航">
+      <div class="sidebar-mobile-head mobile-only">
+        <span class="sidebar-title">十二个生活模块</span>
+        <button id="nav-close" class="icon-btn" type="button" aria-label="关闭导航">关闭</button>
+      </div>
+      <nav id="module-nav" class="module-nav"></nav>
+    </aside>
+
+    <main id="main-content" class="main-content" tabindex="-1">
+      <div id="module-header" class="module-header"></div>
+      <div id="module-panel" class="module-panel"></div>
+      <article id="article-body" class="markdown-body">
+        <p class="muted">正在加载模块内容…</p>
+      </article>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="disclaimer">一般性生活参考，不能代替医生的诊断和治疗；体检异常以医嘱为准。</p>
+      <p class="footer-meta">
+        正文来源：<a id="repo-link" href="https://github.com/vaekeen/LAGL" target="_blank" rel="noopener noreferrer">vaekeen/LAGL</a>
+        · 体检档案仅保存在当前浏览器本地
+      </p>
+    </div>
+  </footer>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside
+    id="profile-drawer"
+    class="drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-title"
+    hidden
+  >
+    <div class="drawer-head">
+      <div>
+        <h2 id="drawer-title">健康档案设置</h2>
+        <p class="drawer-sub">勾选体检异常项与过敏原，实时过滤每日食谱并调整步数参考。</p>
+      </div>
+      <button id="close-profile-btn" class="icon-btn" type="button" aria-label="关闭健康档案抽屉">关闭</button>
+    </div>
+    <div id="drawer-profile-body" class="drawer-body"></div>
+  </aside>
+
+  <script src="vendor/marked.min.js"></script>
+  <script src="vendor/purify.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/today.js"></script>
+</body>
+</html>
