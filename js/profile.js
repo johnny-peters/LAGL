@@ -390,10 +390,43 @@
     }
   }
 
+  var QUICK_CONDITIONS = [
+    { id: 'high-uric-acid', shortLabel: '高尿酸' },
+    { id: 'high-blood-sugar', shortLabel: '血糖偏高' },
+    { id: 'fatty-liver', shortLabel: '脂肪肝' },
+    { id: 'overweight', shortLabel: '超重' },
+    { id: 'hypertension', shortLabel: '高血压' }
+  ];
+
+  function toggleCondition(id) {
+    var canonical = normalizeTag(id);
+    if (!conditionById[canonical]) return load();
+    var prof = load();
+    var idx = prof.conditions.indexOf(canonical);
+    var next = prof.conditions.slice();
+    if (idx === -1) {
+      next.push(canonical);
+    } else {
+      next.splice(idx, 1);
+    }
+    return save({
+      conditions: next,
+      allergensText: prof.allergensText
+    });
+  }
+
+  function hasAnySetting(profile) {
+    var prof = sanitizeProfile(profile || load());
+    return prof.conditions.length > 0 || parseAllergens(prof.allergensText).length > 0;
+  }
+
   window.LAGL.profile = {
     CONDITIONS: CONDITIONS,
+    QUICK_CONDITIONS: QUICK_CONDITIONS,
     load: load,
     save: save,
+    toggleCondition: toggleCondition,
+    hasAnySetting: hasAnySetting,
     subscribe: subscribe,
     parseAllergens: parseAllergens,
     getConditionLabel: getConditionLabel,

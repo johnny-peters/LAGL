@@ -2,37 +2,27 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LAGL · Live A Good Life</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>过好日子 · Live A Good Life</title>
   <meta name="description" content="覆盖普通人生活十二个模块的最佳实践手册：饮食、运动、睡眠、健康档案、学习、工作、心理、财务、居所、关系、节律与休闲。" />
   <link rel="stylesheet" href="css/app.css" />
 </head>
-<body>
+<body data-mobile-view="today">
   <header class="topbar">
     <div class="topbar-inner">
       <div class="topbar-left">
-        <button
-          id="nav-toggle"
-          class="icon-btn mobile-only"
-          type="button"
-          aria-expanded="false"
-          aria-controls="sidebar"
-          aria-label="展开或收起模块导航"
-        >
-          <span class="hamburger" aria-hidden="true"></span>
-          <span>模块</span>
-        </button>
         <a href="#today" class="brand" id="brand-link">
-          <span class="brand-mark">LAGL</span>
+          <span class="brand-mark">过好日子</span>
           <span class="brand-sub">Live A Good Life</span>
         </a>
+        <span id="mobile-topbar-date" class="mobile-topbar-date mobile-only"></span>
       </div>
 
       <div class="topbar-right">
         <span id="source-badge" class="source-badge" title="正文读取来源">正在加载内容…</span>
         <button
           id="open-profile-btn"
-          class="profile-trigger"
+          class="profile-trigger desktop-only-flex"
           type="button"
           aria-haspopup="dialog"
           aria-controls="profile-drawer"
@@ -44,56 +34,68 @@
     </div>
   </header>
 
+  <div id="mobile-subbar" class="mobile-subbar mobile-only" hidden>
+    <button id="mobile-back-btn" class="subbar-back-btn" type="button">
+      <span aria-hidden="true">←</span>
+      <span id="mobile-back-label">返回</span>
+    </button>
+    <span id="mobile-subbar-title" class="subbar-title"></span>
+    <div id="mobile-subbar-extra" class="subbar-extra"></div>
+  </div>
+
   <section class="today-strip" id="today" aria-label="今日建议">
     <div class="today-inner">
       <div class="today-header">
-        <div>
-          <p class="today-kicker">今日生活面板</p>
-          <h1 class="today-date" id="today-date">加载日期中…</h1>
+        <div class="today-meta-row">
+          <span class="today-kicker">今日生活</span>
+          <span class="today-date" id="today-date">加载日期中…</span>
         </div>
-        <div class="today-profile-summary" id="today-profile-summary"></div>
+        <div class="today-header-right">
+          <span id="today-checkin-pill" class="checkin-pill" aria-live="polite">今日打卡 0/3</span>
+          <div class="today-profile-summary desktop-only-flex" id="today-profile-summary"></div>
+        </div>
       </div>
 
-      <div class="today-grid" id="today-grid">
-        <article class="today-card today-card-diet" id="today-diet-card">
+      <div id="quick-conditions-bar" class="quick-conditions-bar" aria-label="体检异常项快捷筛选"></div>
+
+      <div class="today-layout" id="today-grid">
+        <article class="today-card today-card-hero today-card-diet" id="today-diet-card">
           <div class="card-head">
             <span class="card-label">今日食谱</span>
           </div>
           <p class="muted">正在读取每日食谱…</p>
         </article>
 
-        <article class="today-card today-card-steps" id="today-steps-card">
+        <article class="today-card today-card-metric today-card-steps" id="today-steps-card">
           <div class="card-head">
             <span class="card-label">今日步数</span>
           </div>
           <p class="muted">正在计算步数参考…</p>
         </article>
 
-        <article class="today-card today-card-learning" id="today-learning-card">
-          <div class="card-head">
-            <span class="card-label">今日学习</span>
-          </div>
-          <p class="muted">正在读取学习条目…</p>
-        </article>
+        <div class="today-compact-stack">
+          <article class="today-card today-card-compact today-card-learning" id="today-learning-card">
+            <div class="card-head">
+              <span class="card-label">今日学习</span>
+            </div>
+            <p class="muted">正在读取学习条目…</p>
+          </article>
 
-        <article class="today-card today-card-finance" id="today-finance-card">
-          <div class="card-head">
-            <span class="card-label">今日财务前瞻</span>
-          </div>
-          <p class="muted">正在读取财务原则…</p>
-        </article>
+          <article class="today-card today-card-compact today-card-finance" id="today-finance-card">
+            <div class="card-head">
+              <span class="card-label">今日财务前瞻</span>
+            </div>
+            <p class="muted">正在读取财务原则…</p>
+          </article>
+        </div>
       </div>
     </div>
   </section>
 
-  <div class="layout">
-    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+  <section id="mobile-modules-view" class="mobile-modules-view mobile-only" aria-label="全部生活模块"></section>
 
+  <div class="layout">
     <aside id="sidebar" class="sidebar" aria-label="生活模块导航">
-      <div class="sidebar-mobile-head mobile-only">
-        <span class="sidebar-title">十二个生活模块</span>
-        <button id="nav-close" class="icon-btn" type="button" aria-label="关闭导航">关闭</button>
-      </div>
       <nav id="module-nav" class="module-nav"></nav>
     </aside>
 
@@ -111,10 +113,46 @@
       <p class="disclaimer">一般性生活参考，不能代替医生的诊断和治疗；体检异常以医嘱为准。</p>
       <p class="footer-meta">
         正文来源：<a id="repo-link" href="https://github.com/vaekeen/LAGL" target="_blank" rel="noopener noreferrer">vaekeen/LAGL</a>
-        · 体检档案仅保存在当前浏览器本地
+        · 体检档案与打卡仅保存在当前浏览器本地
       </p>
     </div>
   </footer>
+
+  <nav id="mobile-tabbar" class="mobile-tabbar mobile-only" aria-label="底部主导航">
+    <button type="button" class="tabbar-item is-active" data-mobile-tab="today" aria-current="page">
+      <svg class="tabbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+      </svg>
+      <span>今日</span>
+    </button>
+    <button type="button" class="tabbar-item" data-mobile-tab="recipes">
+      <svg class="tabbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path>
+        <path d="M7 2v20"></path>
+        <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path>
+      </svg>
+      <span>食谱</span>
+    </button>
+    <button type="button" class="tabbar-item" data-mobile-tab="modules">
+      <svg class="tabbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+      </svg>
+      <span>模块</span>
+    </button>
+    <button type="button" class="tabbar-item" data-mobile-tab="profile">
+      <span class="tabbar-icon-wrap">
+        <svg class="tabbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+        </svg>
+        <span id="tabbar-profile-dot" class="tabbar-badge" hidden></span>
+      </span>
+      <span>档案</span>
+    </button>
+  </nav>
 
   <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
   <aside
@@ -134,6 +172,8 @@
     </div>
     <div id="drawer-profile-body" class="drawer-body"></div>
   </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="vendor/marked.min.js"></script>
   <script src="vendor/purify.min.js"></script>

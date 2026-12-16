@@ -7,7 +7,11 @@
     branch: 'main',
     contentRoot: 'content',
     storageKey: 'lagl.profile',
-    remoteTimeoutMs: 3500
+    checkinKey: 'lagl.checkin',
+    dailyOverrideKey: 'lagl.dailyOverride',
+    sessionCachePrefix: 'lagl.cache.v1.',
+    remoteTimeoutMs: 4000,
+    localTimeoutMs: 3000
   };
 
   config.repoUrl = 'https://github.com/' + config.owner + '/' + config.repo;

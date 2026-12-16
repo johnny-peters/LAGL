@@ -1,6 +1,6 @@
 # LAGL · Live A Good Life
 
-面向普通人的静态生活最佳实践站点。页面打开后优先从 GitHub 仓库 [vaekeen/LAGL](https://github.com/vaekeen/LAGL) 的 `main` 分支拉取 Markdown 正文（`raw.githubusercontent.com/vaekeen/LAGL/main/content/...`）；当远端尚未推送或访问失败时，自动回退读取同目录的 `content/`。
+面向普通人的静态生活最佳实践站点。页面默认秒速加载同源 `content/`，并在后台静默校验 GitHub 仓库 [vaekeen/LAGL](https://github.com/vaekeen/LAGL) 的 `main` 分支（`raw.githubusercontent.com/vaekeen/LAGL/main/content/...`）；同源缺失时自动直接从 GitHub Raw 拉取。
 
 ## 本地预览
 
