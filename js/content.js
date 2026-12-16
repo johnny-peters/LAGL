@@ -32,26 +32,35 @@
     }
   }
 
-  function fetchWithTimeout(url, timeoutMs) {
+  function fetchWithTimeout(url, timeoutMs, cacheMode) {
+    var mode = cacheMode || 'default';
     if (typeof AbortController === 'undefined') {
-      return fetch(url, { cache: 'no-cache' });
+      return fetch(url, { cache: mode });
     }
     var controller = new AbortController();
     var timer = setTimeout(function () {
       controller.abort();
     }, timeoutMs);
 
-    return fetch(url, { signal: controller.signal, cache: 'no-cache' }).finally(function () {
+    return fetch(url, { signal: controller.signal, cache: mode }).finally(function () {
       clearTimeout(timer);
     });
   }
 
-  async function tryFetchText(url, timeoutMs) {
-    var res = await fetchWithTimeout(url, timeoutMs);
+  async function tryFetchText(url, timeoutMs, cacheMode) {
+    var res = await fetchWithTimeout(url, timeoutMs, cacheMode);
     if (!res.ok) {
       throw new Error('HTTP ' + res.status + ' for ' + url);
     }
     return await res.text();
+  }
+
+  async function tryFetchLocalWithRetry(url, timeoutMs) {
+    try {
+      return await tryFetchText(url, timeoutMs, 'default');
+    } catch (_firstErr) {
+      return await tryFetchText(url, timeoutMs, 'no-cache');
+    }
   }
 
   // SWR: prefer instant local same-origin (or session cache), fallback to GitHub Raw if local fails
@@ -73,7 +82,7 @@
 
     if (remoteAvailable) {
       try {
-        text = await tryFetchText(cfg.toRemoteUrl(cleanPath), cfg.remoteTimeoutMs);
+        text = await tryFetchText(cfg.toRemoteUrl(cleanPath), cfg.remoteTimeoutMs, 'no-cache');
         sourceMode = 'github';
       } catch (_e) {
         // fallback to local below
@@ -82,14 +91,18 @@
 
     if (text === null) {
       try {
-        text = await tryFetchText(cfg.toLocalUrl(cleanPath), cfg.localTimeoutMs);
+        text = await tryFetchLocalWithRetry(cfg.toLocalUrl(cleanPath), cfg.localTimeoutMs);
         if (sourceMode === 'loading') {
           sourceMode = 'local';
         }
-      } catch (_localErr) {
-        text = await tryFetchText(cfg.toRemoteUrl(cleanPath), cfg.remoteTimeoutMs);
-        remoteAvailable = true;
-        sourceMode = 'github';
+      } catch (localErr) {
+        try {
+          text = await tryFetchText(cfg.toRemoteUrl(cleanPath), cfg.remoteTimeoutMs, 'no-cache');
+          remoteAvailable = true;
+          sourceMode = 'github';
+        } catch (_remoteErr) {
+          throw localErr;
+        }
       }
     }
 
@@ -103,7 +116,11 @@
     var cfg = window.LAGL.config;
     var manifestPath = cfg.contentRoot + '/manifest.json';
     try {
-      var remoteManifestRaw = await tryFetchText(cfg.toRemoteUrl(manifestPath), cfg.remoteTimeoutMs);
+      var remoteManifestRaw = await tryFetchText(
+        cfg.toRemoteUrl(manifestPath),
+        cfg.remoteTimeoutMs,
+        'no-cache'
+      );
       var remoteManifest = JSON.parse(remoteManifestRaw);
       remoteAvailable = true;
 
@@ -119,7 +136,7 @@
       var updatedPaths = [];
       await Promise.all(
         pathsToRefresh.map(function (p) {
-          return tryFetchText(cfg.toRemoteUrl(p), cfg.remoteTimeoutMs)
+          return tryFetchText(cfg.toRemoteUrl(p), cfg.remoteTimeoutMs, 'no-cache')
             .then(function (freshText) {
               if (freshText !== textCache.get(p)) {
                 textCache.set(p, freshText);
@@ -337,14 +354,18 @@
 
   async function loadRecipes(manifest) {
     var dietPaths = (manifest && manifest.daily && manifest.daily.dietRecipes) || [];
-    var docs = await Promise.all(
+    var settled = await Promise.allSettled(
       dietPaths.map(function (p) {
         return loadMarkdown(p);
       })
     );
-    return docs.filter(function (doc) {
-      return doc && doc.meta && doc.meta.kind === 'day';
-    });
+    return settled
+      .filter(function (item) {
+        return item.status === 'fulfilled' && item.value && item.value.meta && item.value.meta.kind === 'day';
+      })
+      .map(function (item) {
+        return item.value;
+      });
   }
 
   window.LAGL.content = {

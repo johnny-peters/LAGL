@@ -10,8 +10,8 @@
     checkinKey: 'lagl.checkin',
     dailyOverrideKey: 'lagl.dailyOverride',
     sessionCachePrefix: 'lagl.cache.v1.',
-    remoteTimeoutMs: 4000,
-    localTimeoutMs: 3000
+    remoteTimeoutMs: 5000,
+    localTimeoutMs: 12000
   };
 
   config.repoUrl = 'https://github.com/' + config.owner + '/' + config.repo;

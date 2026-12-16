@@ -4,6 +4,7 @@
   var state = {
     manifest: null,
     recipes: [],
+    recipesLoaded: false,
     activeModuleId: 'diet',
     dietTab: 'guide', // 'guide' | 'recipes'
     selectedRecipePath: null,
@@ -525,6 +526,22 @@
           '<button type="button" class="text-link-btn" data-copy-recipe="' +
           esc(todayRecipe.path) +
           '">复制清单</button>' +
+          '</div>';
+      } else if (!state.recipesLoaded) {
+        dietCard.innerHTML =
+          '<div class="card-head">' +
+          '<span class="card-label">今日食谱</span>' +
+          '<span class="card-meta">加载中…</span>' +
+          '</div>' +
+          '<p class="muted" id="today-diet-body">正在读取每日食谱…</p>';
+      } else if (state.recipes.length === 0) {
+        dietCard.innerHTML =
+          '<div class="card-head">' +
+          '<span class="card-label">今日食谱</span>' +
+          '<span class="card-meta">网络较慢</span>' +
+          '</div>' +
+          '<div class="empty-diet-notice">' +
+          '食谱文件暂时加载超时，其他模块仍可正常阅读。请稍后刷新页面重试。' +
           '</div>';
       } else {
         var profileAction = isMobileViewport() ? 'data-go-profile-tab="true"' : 'data-nav-module="health"';
@@ -1488,8 +1505,11 @@
       renderSidebar();
       renderMobileModulesDirectory();
       syncMobileChrome();
+      // Paint non-recipe Today cards immediately so slow networks never stall the page
+      renderTodayStrip();
 
       state.recipes = await window.LAGL.content.loadRecipes(state.manifest);
+      state.recipesLoaded = true;
       renderTodayStrip();
       await renderActiveModule();
       updateSourceBadge();
@@ -1497,15 +1517,23 @@
       // Background non-blocking sync with GitHub Raw
       window.LAGL.content.syncRemoteInBackground(state.manifest);
     } catch (err) {
+      var esc = window.LAGL.content.escapeHtml;
+      var errMsg = esc(err && err.message ? err.message : '未知错误');
+      var dietBody = document.getElementById('today-diet-body');
+      if (dietBody) {
+        dietBody.innerHTML =
+          '<p class="muted">内容加载超时或网络受阻（' +
+          errMsg +
+          '）。请刷新页面重试。</p>';
+      }
       var bodyEl = document.getElementById('article-body');
       if (bodyEl) {
-        var esc = window.LAGL.content.escapeHtml;
         bodyEl.innerHTML =
           '<div class="error-box">' +
           '<strong>无法加载内容索引（content/manifest.json）。</strong><br />' +
-          '如果你是通过双击 index.html（file://）打开的，浏览器会拦截本地读取；请在项目目录运行 <code>python -m http.server 4173</code> 并访问 <code>http://127.0.0.1:4173</code>。<br />' +
+          '请检查当前域名路由是否包含通配符（例如 <code>/*</code>）或刷新重试；如果是本地双击 <code>index.html</code>，请使用本地 HTTP 服务访问。<br />' +
           '详细错误：' +
-          esc(err && err.message ? err.message : '未知错误') +
+          errMsg +
           '</div>';
       }
     }
