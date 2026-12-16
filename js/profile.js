@@ -76,6 +76,14 @@
     }
   ];
 
+  var QUICK_CONDITIONS = [
+    { id: 'high-uric-acid', shortLabel: '高尿酸' },
+    { id: 'high-blood-sugar', shortLabel: '血糖偏高' },
+    { id: 'fatty-liver', shortLabel: '脂肪肝' },
+    { id: 'overweight', shortLabel: '超重' },
+    { id: 'hypertension', shortLabel: '高血压' }
+  ];
+
   var conditionById = {};
   var aliasToCanonical = {};
   CONDITIONS.forEach(function (item) {
@@ -110,6 +118,14 @@
       .filter(Boolean);
   }
 
+  function sanitizeNumberField(val, min, max) {
+    if (val === '' || val === null || val === undefined) return '';
+    var num = Number(val);
+    if (!Number.isFinite(num)) return '';
+    if (num < min || num > max) return '';
+    return Math.round(num * 10) / 10;
+  }
+
   function sanitizeProfile(raw) {
     var src = raw && typeof raw === 'object' ? raw : {};
     var seen = {};
@@ -123,9 +139,18 @@
           })
       : [];
     var allergensText = typeof src.allergensText === 'string' ? src.allergensText : '';
+    var sex = src.sex === 'male' || src.sex === 'female' ? src.sex : '';
+    var age = sanitizeNumberField(src.age, 12, 110);
+    var heightCm = sanitizeNumberField(src.heightCm, 100, 230);
+    var weightKg = sanitizeNumberField(src.weightKg, 25, 250);
+
     return {
       conditions: conditions,
-      allergensText: allergensText
+      allergensText: allergensText,
+      sex: sex,
+      age: age,
+      heightCm: heightCm,
+      weightKg: weightKg
     };
   }
 
@@ -134,11 +159,11 @@
     try {
       var raw = window.localStorage.getItem(key);
       if (!raw) {
-        return { conditions: [], allergensText: '' };
+        return sanitizeProfile({});
       }
       return sanitizeProfile(JSON.parse(raw));
     } catch (_err) {
-      return { conditions: [], allergensText: '' };
+      return sanitizeProfile({});
     }
   }
 
@@ -164,6 +189,131 @@
     if (typeof fn === 'function') {
       listeners.push(fn);
     }
+  }
+
+  function toggleCondition(id) {
+    var canonical = normalizeTag(id);
+    if (!conditionById[canonical]) return load();
+    var prof = load();
+    var idx = prof.conditions.indexOf(canonical);
+    var next = prof.conditions.slice();
+    if (idx === -1) {
+      next.push(canonical);
+    } else {
+      next.splice(idx, 1);
+    }
+    return save({
+      conditions: next,
+      allergensText: prof.allergensText,
+      sex: prof.sex,
+      age: prof.age,
+      heightCm: prof.heightCm,
+      weightKg: prof.weightKg
+    });
+  }
+
+  function hasAnySetting(profile) {
+    var prof = sanitizeProfile(profile || load());
+    return prof.conditions.length > 0 || parseAllergens(prof.allergensText).length > 0;
+  }
+
+  // Calculate BMI (China standard) & daily reference energy (Mifflin-St Jeor * 1.375)
+  function calculateBodyMetrics(profile) {
+    var prof = sanitizeProfile(profile || load());
+    var hasHeightWeight = prof.heightCm !== '' && prof.weightKg !== '';
+    var bmi = null;
+    var bmiCategory = '';
+    var bmiLevel = 'unknown'; // 'underweight' | 'normal' | 'overweight' | 'obese'
+
+    if (hasHeightWeight) {
+      var hM = prof.heightCm / 100;
+      bmi = Math.round((prof.weightKg / (hM * hM)) * 10) / 10;
+      if (bmi < 18.5) {
+        bmiCategory = '偏瘦';
+        bmiLevel = 'underweight';
+      } else if (bmi < 24.0) {
+        bmiCategory = '正常';
+        bmiLevel = 'normal';
+      } else if (bmi < 28.0) {
+        bmiCategory = '超重';
+        bmiLevel = 'overweight';
+      } else {
+        bmiCategory = '肥胖';
+        bmiLevel = 'obese';
+      }
+    }
+
+    var hasFullEnergy = prof.sex !== '' && prof.age !== '' && hasHeightWeight;
+    var bmr = null;
+    var tdee = null;
+    var targetKcal = null;
+    var kcalNote = '';
+
+    if (hasFullEnergy) {
+      var sexOffset = prof.sex === 'male' ? 5 : -161;
+      bmr = Math.round(10 * prof.weightKg + 6.25 * prof.heightCm - 5 * prof.age + sexOffset);
+      tdee = Math.round(bmr * 1.375);
+
+      var isOverweightFlag =
+        prof.conditions.indexOf('overweight') !== -1 || bmiLevel === 'overweight' || bmiLevel === 'obese';
+      var minSafe = prof.sex === 'male' ? 1500 : 1200;
+
+      if (isOverweightFlag) {
+        targetKcal = Math.max(Math.round((tdee * 0.88) / 10) * 10, Math.round(bmr * 1.05), minSafe);
+        kcalNote = '已按轻体力维持热量温和下调约 12%（不低于安全下限）';
+      } else if (bmiLevel === 'underweight') {
+        targetKcal = Math.round((tdee * 1.1) / 10) * 10;
+        kcalNote = 'BMI 偏瘦，在日常维持热量基础上温和上调约 10%';
+      } else {
+        targetKcal = Math.round(tdee / 10) * 10;
+        kcalNote = '按轻体力日常活动（Mifflin-St Jeor × 1.375）估算的维持热量';
+      }
+    }
+
+    return {
+      hasHeightWeight: hasHeightWeight,
+      hasFullEnergy: hasFullEnergy,
+      bmi: bmi,
+      bmiCategory: bmiCategory,
+      bmiLevel: bmiLevel,
+      bmr: bmr,
+      tdee: tdee,
+      targetKcal: targetKcal,
+      kcalNote: kcalNote
+    };
+  }
+
+  function calculateRecipePortion(recipeMeta, profile) {
+    var metrics = calculateBodyMetrics(profile);
+    var recipeKcal = Number(recipeMeta && recipeMeta.kcal) || 0;
+    if (!metrics.hasFullEnergy || !recipeKcal) {
+      return null;
+    }
+
+    var ratio = Math.round((metrics.targetKcal / recipeKcal) * 100) / 100;
+    var ratioText = ratio.toFixed(2).replace(/0$/, '') + '×';
+    var advice = '基本按本食谱份量安排即可';
+    if (ratio < 0.92) {
+      var reducePct = Math.round((1 - ratio) * 100);
+      advice = '建议主食与烹调油酌减约 ' + reducePct + '%，蔬菜保持充足';
+    } else if (ratio > 1.08) {
+      var addPct = Math.round((ratio - 1) * 100);
+      advice = '建议主食与优质蛋白适当加量约 ' + addPct + '%';
+    }
+
+    var carbPct = Number(recipeMeta.carb) || 0;
+    var proteinPct = Number(recipeMeta.protein) || 0;
+    var fatPct = Number(recipeMeta.fat) || 0;
+
+    return {
+      targetKcal: metrics.targetKcal,
+      ratio: ratio,
+      ratioText: ratioText,
+      advice: advice,
+      carbGrams: Math.round((metrics.targetKcal * (carbPct / 100)) / 4),
+      proteinGrams: Math.round((metrics.targetKcal * (proteinPct / 100)) / 4),
+      fatGrams: Math.round((metrics.targetKcal * (fatPct / 100)) / 9)
+    };
   }
 
   function checkRecipeConflict(meta, profile) {
@@ -222,20 +372,30 @@
 
   function calculateSteps(profile) {
     var prof = sanitizeProfile(profile);
+    var metrics = calculateBodyMetrics(prof);
     var set = new Set(prof.conditions);
     var hasOverweight = set.has('overweight');
     var hasLowBone = set.has('low-bone-mass');
     var hasHypertension = set.has('hypertension');
+    var isSenior = prof.age !== '' && prof.age >= 60;
+    var isObeseBmi = metrics.bmiLevel === 'obese';
+    var isOverweightBmi = metrics.bmiLevel === 'overweight';
 
     var trace = ['默认基准：每日 8000 步（一般成年人日常活动参考）'];
+    if (metrics.hasHeightWeight) {
+      trace.push('当前体征 BMI 为 ' + metrics.bmi + '（' + metrics.bmiCategory + '）');
+    }
+    if (prof.age !== '') {
+      trace.push('当前填写年龄：' + prof.age + ' 岁');
+    }
 
     if (hasLowBone || hasHypertension) {
       var triggers = [];
       if (hasLowBone) triggers.push('骨量减少');
       if (hasHypertension) triggers.push('高血压');
       trace.push('当前档案已勾选「' + triggers.join('、') + '」，采用保守步数区间 6000–8000 步');
-      if (hasOverweight) {
-        trace.push('同时勾选了「超重」，但安全优先于加量，维持 6000–8000 步');
+      if (hasOverweight || isOverweightBmi || isObeseBmi) {
+        trace.push('虽然体重偏高，但安全优先于加量，维持 6000–8000 步');
       }
       trace.push('运动形式以平稳步行为主，具体强度与心率范围以医嘱为准');
       return {
@@ -246,12 +406,40 @@
       };
     }
 
-    if (hasOverweight) {
-      trace.push('当前档案勾选了「超重」，且未勾选「骨量减少」或「高血压」');
+    if (isSenior) {
+      trace.push('60 岁及以上在每日 6000–8000 步已接近健康收益平台，避免盲目追求万步加重关节与跌倒风险');
+      trace.push('建议以平稳快走、太极或低冲击活动为主，结合医嘱调整');
+      return {
+        targetText: '6000–8000 步',
+        shortNote: '结合 60 岁及以上年龄分层，推荐保持 6000–8000 步的平稳节奏。',
+        trace: trace,
+        caution: '此数值为一般性生活参考，具体活动量请结合体能与医生建议。'
+      };
+    }
+
+    if (isObeseBmi) {
+      trace.push('BMI ≥ 28.0 阶段优先保护膝踝关节，先以 6000–8000 步平稳步行建立连续习惯');
+      trace.push('可搭配游泳、椭圆机或室内单车等低冲击有氧，体重下降后再循序加量');
+      return {
+        targetText: '6000–8000 步',
+        shortNote: 'BMI ' + metrics.bmi + ' 优先保护膝踝，先稳在 6000–8000 步并搭配低冲击有氧。',
+        trace: trace,
+        caution: '此数值为一般性生活参考，如出现关节不适请先降量并咨询医生。'
+      };
+    }
+
+    if (hasOverweight || isOverweightBmi) {
+      var reasonText =
+        hasOverweight && isOverweightBmi
+          ? '勾选「超重」且 BMI ' + metrics.bmi + ' 处于超重区间'
+          : hasOverweight
+            ? '档案勾选了「超重」'
+            : 'BMI ' + metrics.bmi + ' 处于超重区间（24.0–27.9）';
+      trace.push(reasonText + '，且未触发高血压、骨量减少或高龄限制');
       trace.push('在无关节疼痛前提下，步数参考循序提高至 10000 步（建议分 2–3 次完成）');
       return {
         targetText: '10000 步',
-        shortNote: '勾选超重且无骨量减少、高血压，目标提高至 10000 步（循序分段完成）。',
+        shortNote: reasonText + '，无高血压/骨量减少，目标循序提高至 10000 步。',
         trace: trace,
         caution: '此数值为一般性生活参考，如出现关节不适请先降量并咨询医生。'
       };
@@ -266,12 +454,38 @@
     };
   }
 
+  function renderMetricsSummaryHtml(prof) {
+    var esc = window.LAGL.content.escapeHtml;
+    var m = calculateBodyMetrics(prof);
+    if (!m.hasHeightWeight && prof.age === '' && prof.sex === '') {
+      return '<p class="body-metrics-empty">选填以下 4 项基础体征后，将自动计算 BMI、每日参考热量与食谱份量系数。</p>';
+    }
+    var parts = [];
+    if (m.hasHeightWeight) {
+      parts.push('<span><strong>BMI ' + esc(m.bmi) + '</strong>（' + esc(m.bmiCategory) + '）</span>');
+    }
+    if (m.hasFullEnergy) {
+      parts.push('<span>参考每日热量 <strong>约 ' + esc(m.targetKcal) + ' kcal</strong></span>');
+    } else {
+      parts.push('<span class="muted">补齐性别、年龄、身高、体重后解锁每日热量与食谱份量系数</span>');
+    }
+    return (
+      '<div class="body-metrics-summary">' +
+      '<div class="body-metrics-pills">' +
+      parts.join('') +
+      '</div>' +
+      (m.kcalNote ? '<p class="body-metrics-note">' + esc(m.kcalNote) + '</p>' : '') +
+      '</div>'
+    );
+  }
+
   function renderProfileForm(container, options) {
     if (!container) return;
     var opts = options || {};
     var esc = window.LAGL.content.escapeHtml;
     var prof = load();
     var selected = new Set(prof.conditions);
+    var prefix = opts.inputId ? opts.inputId + '-' : 'prof-';
 
     var itemsHtml = CONDITIONS.map(function (item) {
       var checked = selected.has(item.id);
@@ -298,7 +512,45 @@
 
     container.innerHTML =
       '<div class="profile-form">' +
-      '<p class="profile-section-title">体检异常项（可多选，勾选即生效）</p>' +
+      '<p class="profile-section-title">基础体征（选填，用于估算热量、食谱份量与年龄步数）</p>' +
+      '<div class="body-fields-grid">' +
+      '<div class="body-field">' +
+      '<label class="field-label-sm" for="' + esc(prefix + 'sex') + '">性别</label>' +
+      '<select class="text-input" id="' + esc(prefix + 'sex') + '" name="sex">' +
+      '<option value=""' + (prof.sex === '' ? ' selected' : '') + '>未填</option>' +
+      '<option value="male"' + (prof.sex === 'male' ? ' selected' : '') + '>男</option>' +
+      '<option value="female"' + (prof.sex === 'female' ? ' selected' : '') + '>女</option>' +
+      '</select>' +
+      '</div>' +
+      '<div class="body-field">' +
+      '<label class="field-label-sm" for="' + esc(prefix + 'age') + '">年龄（岁）</label>' +
+      '<input type="number" inputmode="numeric" min="12" max="110" class="text-input" id="' +
+      esc(prefix + 'age') +
+      '" name="age" placeholder="如 32" value="' +
+      esc(prof.age) +
+      '" />' +
+      '</div>' +
+      '<div class="body-field">' +
+      '<label class="field-label-sm" for="' + esc(prefix + 'height') + '">身高（cm）</label>' +
+      '<input type="number" inputmode="decimal" min="100" max="230" step="0.5" class="text-input" id="' +
+      esc(prefix + 'height') +
+      '" name="heightCm" placeholder="如 172" value="' +
+      esc(prof.heightCm) +
+      '" />' +
+      '</div>' +
+      '<div class="body-field">' +
+      '<label class="field-label-sm" for="' + esc(prefix + 'weight') + '">体重（kg）</label>' +
+      '<input type="number" inputmode="decimal" min="25" max="250" step="0.5" class="text-input" id="' +
+      esc(prefix + 'weight') +
+      '" name="weightKg" placeholder="如 68" value="' +
+      esc(prof.weightKg) +
+      '" />' +
+      '</div>' +
+      '</div>' +
+      '<div class="body-metrics-host">' +
+      renderMetricsSummaryHtml(prof) +
+      '</div>' +
+      '<p class="profile-section-title" style="margin-top:16px;">体检异常项（可多选，勾选即生效）</p>' +
       '<div class="condition-grid">' +
       itemsHtml +
       '</div>' +
@@ -308,7 +560,7 @@
       '">过敏原（自由填写）</label>' +
       '<input type="text" class="text-input" id="' +
       esc(opts.inputId || 'allergens-input') +
-      '" placeholder="例如：花生、鱼类、乳制品、鸡蛋、大豆、麸质" value="' +
+      '" name="allergensText" placeholder="例如：花生、鱼类、乳制品、鸡蛋、大豆、麸质" value="' +
       esc(prof.allergensText) +
       '" />' +
       '<p class="field-help">多个过敏原可用逗号、顿号或空格分隔，将与食谱中的 allergens 字段匹配。</p>' +
@@ -323,7 +575,12 @@
       '</div>';
 
     var checkboxes = container.querySelectorAll('input[type="checkbox"][name="condition"]');
-    var allergenInput = container.querySelector('#' + (opts.inputId || 'allergens-input'));
+    var allergenInput = container.querySelector('input[name="allergensText"]');
+    var sexSelect = container.querySelector('select[name="sex"]');
+    var ageInput = container.querySelector('input[name="age"]');
+    var heightInput = container.querySelector('input[name="heightCm"]');
+    var weightInput = container.querySelector('input[name="weightKg"]');
+    var metricsHost = container.querySelector('.body-metrics-host');
     var clearBtn = container.querySelector('[data-action="clear-profile"]');
     var closeBtn = container.querySelector('[data-action="close-drawer"]');
 
@@ -338,19 +595,28 @@
           nextConditions.push(cb.value);
         }
       });
-      save({
+      var saved = save({
         conditions: nextConditions,
-        allergensText: allergenInput ? allergenInput.value : ''
+        allergensText: allergenInput ? allergenInput.value : '',
+        sex: sexSelect ? sexSelect.value : '',
+        age: ageInput ? ageInput.value : '',
+        heightCm: heightInput ? heightInput.value : '',
+        weightKg: weightInput ? weightInput.value : ''
       });
+      if (metricsHost) {
+        metricsHost.innerHTML = renderMetricsSummaryHtml(saved);
+      }
     }
 
     checkboxes.forEach(function (cb) {
       cb.addEventListener('change', collectAndSave);
     });
 
-    if (allergenInput) {
-      allergenInput.addEventListener('input', collectAndSave);
-    }
+    if (allergenInput) allergenInput.addEventListener('input', collectAndSave);
+    if (sexSelect) sexSelect.addEventListener('change', collectAndSave);
+    if (ageInput) ageInput.addEventListener('input', collectAndSave);
+    if (heightInput) heightInput.addEventListener('input', collectAndSave);
+    if (weightInput) weightInput.addEventListener('input', collectAndSave);
 
     if (clearBtn) {
       clearBtn.addEventListener('click', function () {
@@ -359,10 +625,22 @@
           var labelEl = cb.closest('.condition-item');
           if (labelEl) labelEl.classList.remove('is-checked');
         });
-        if (allergenInput) {
-          allergenInput.value = '';
+        if (allergenInput) allergenInput.value = '';
+        if (sexSelect) sexSelect.value = '';
+        if (ageInput) ageInput.value = '';
+        if (heightInput) heightInput.value = '';
+        if (weightInput) weightInput.value = '';
+        var cleared = save({
+          conditions: [],
+          allergensText: '',
+          sex: '',
+          age: '',
+          heightCm: '',
+          weightKg: ''
+        });
+        if (metricsHost) {
+          metricsHost.innerHTML = renderMetricsSummaryHtml(cleared);
         }
-        save({ conditions: [], allergensText: '' });
       });
     }
 
@@ -384,40 +662,25 @@
         labelEl.classList.toggle('is-checked', isChecked);
       }
     });
-    var allergenInput = container.querySelector('input[type="text"].text-input');
-    if (allergenInput && document.activeElement !== allergenInput) {
-      allergenInput.value = prof.allergensText;
-    }
-  }
 
-  var QUICK_CONDITIONS = [
-    { id: 'high-uric-acid', shortLabel: '高尿酸' },
-    { id: 'high-blood-sugar', shortLabel: '血糖偏高' },
-    { id: 'fatty-liver', shortLabel: '脂肪肝' },
-    { id: 'overweight', shortLabel: '超重' },
-    { id: 'hypertension', shortLabel: '高血压' }
-  ];
-
-  function toggleCondition(id) {
-    var canonical = normalizeTag(id);
-    if (!conditionById[canonical]) return load();
-    var prof = load();
-    var idx = prof.conditions.indexOf(canonical);
-    var next = prof.conditions.slice();
-    if (idx === -1) {
-      next.push(canonical);
-    } else {
-      next.splice(idx, 1);
-    }
-    return save({
-      conditions: next,
-      allergensText: prof.allergensText
+    var fieldMap = {
+      allergensText: prof.allergensText,
+      sex: prof.sex,
+      age: prof.age === '' ? '' : String(prof.age),
+      heightCm: prof.heightCm === '' ? '' : String(prof.heightCm),
+      weightKg: prof.weightKg === '' ? '' : String(prof.weightKg)
+    };
+    Object.keys(fieldMap).forEach(function (name) {
+      var el = container.querySelector('[name="' + name + '"]');
+      if (el && document.activeElement !== el) {
+        el.value = fieldMap[name];
+      }
     });
-  }
 
-  function hasAnySetting(profile) {
-    var prof = sanitizeProfile(profile || load());
-    return prof.conditions.length > 0 || parseAllergens(prof.allergensText).length > 0;
+    var metricsHost = container.querySelector('.body-metrics-host');
+    if (metricsHost) {
+      metricsHost.innerHTML = renderMetricsSummaryHtml(prof);
+    }
   }
 
   window.LAGL.profile = {
@@ -427,6 +690,8 @@
     save: save,
     toggleCondition: toggleCondition,
     hasAnySetting: hasAnySetting,
+    calculateBodyMetrics: calculateBodyMetrics,
+    calculateRecipePortion: calculateRecipePortion,
     subscribe: subscribe,
     parseAllergens: parseAllergens,
     getConditionLabel: getConditionLabel,

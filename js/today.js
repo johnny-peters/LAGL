@@ -233,6 +233,35 @@
     }
   }
 
+  function renderPortionAdviceHtml(meta, prof) {
+    var portion = window.LAGL.profile.calculateRecipePortion(meta, prof);
+    if (!portion) return '';
+    var esc = window.LAGL.content.escapeHtml;
+    return (
+      '<div class="portion-advice-box">' +
+      '<div class="portion-advice-top">' +
+      '<span>你的参考热量 <strong>约 ' +
+      esc(portion.targetKcal) +
+      ' kcal</strong>（本食谱 ' +
+      esc(portion.ratioText) +
+      '）</span>' +
+      '</div>' +
+      '<div class="portion-grams">' +
+      '碳水约 ' +
+      esc(portion.carbGrams) +
+      'g · 蛋白约 ' +
+      esc(portion.proteinGrams) +
+      'g · 脂肪约 ' +
+      esc(portion.fatGrams) +
+      'g' +
+      '</div>' +
+      '<div class="portion-advice-tip">' +
+      esc(portion.advice) +
+      '</div>' +
+      '</div>'
+    );
+  }
+
   function renderMacroBlock(meta) {
     var carb = Number(meta && meta.carb) || 0;
     var protein = Number(meta && meta.protein) || 0;
@@ -310,13 +339,18 @@
     var summaryEl = document.getElementById('today-profile-summary');
     if (summaryEl) {
       var esc = window.LAGL.content.escapeHtml;
-      if (totalCount === 0) {
+      var metrics = window.LAGL.profile.calculateBodyMetrics(prof);
+      if (totalCount === 0 && !metrics.hasHeightWeight) {
         summaryEl.innerHTML =
           '<span class="tag">未设忌口</span>' +
           '<button type="button" class="text-link-btn" data-open-profile="true">打开完整档案</button>';
       } else {
-        var tags = prof.conditions.map(function (id) {
-          return '<span class="tag tag-warn">' + esc(window.LAGL.profile.getConditionLabel(id)) + '</span>';
+        var tags = [];
+        if (metrics.hasHeightWeight) {
+          tags.push('<span class="tag tag-accent">BMI ' + esc(metrics.bmi) + ' · ' + esc(metrics.bmiCategory) + '</span>');
+        }
+        prof.conditions.forEach(function (id) {
+          tags.push('<span class="tag tag-warn">' + esc(window.LAGL.profile.getConditionLabel(id)) + '</span>');
         });
         allergens.forEach(function (al) {
           tags.push('<span class="tag">过敏：' + esc(al) + '</span>');
@@ -477,6 +511,7 @@
           esc(todayRecipe.meta.title || '今日推荐食谱') +
           '</h2>' +
           renderMacroBlock(todayRecipe.meta) +
+          renderPortionAdviceHtml(todayRecipe.meta, prof) +
           mealPreviewHtml +
           '<div class="card-actions">' +
           '<div class="card-action-group">' +
@@ -941,6 +976,7 @@
       '">复制三餐清单</button>' +
       '</div>' +
       renderMacroBlock(targetRecipe.meta) +
+      renderPortionAdviceHtml(targetRecipe.meta, window.LAGL.profile.load()) +
       '<div class="muted" style="font-size:0.8rem;">' +
       (avoidLabels.length
         ? '自动排除适用异常项：' + esc(avoidLabels.join('、'))
