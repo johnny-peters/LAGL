@@ -628,6 +628,25 @@ button {
   color: #fff;
 }
 
+.action-chip:disabled,
+.action-chip.is-disabled,
+.action-chip:disabled:hover,
+.action-chip.is-disabled:hover {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: var(--surface-subtle, #f3f1ec);
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+
+#howto-update-btn:disabled,
+#howto-update-btn.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+  color: var(--text-muted);
+}
+
 .checkin-btn {
   display: inline-flex;
   align-items: center;
@@ -852,6 +871,204 @@ button {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* Built-in HowToLiveBetter guide card */
+.howto-card {
+  margin-top: 8px;
+  padding: 16px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: linear-gradient(160deg, rgba(44, 110, 88, 0.08), rgba(255, 255, 255, 0.92));
+  box-shadow: var(--shadow-sm);
+}
+
+.howto-card-sidebar {
+  margin-top: 18px;
+  width: 100%;
+}
+
+.sidebar-howto {
+  display: none;
+  flex-direction: column;
+  width: 100%;
+}
+
+.howto-card-kicker {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.howto-card-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.howto-card-desc {
+  margin: 8px 0 12px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.howto-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.howto-card-status {
+  margin: 10px 0 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.howto-reader {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.howto-reader[hidden] {
+  display: none !important;
+}
+
+.howto-reader-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  padding-top: calc(8px + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--border);
+  background: rgba(250, 249, 246, 0.96);
+  backdrop-filter: blur(8px);
+}
+
+.howto-reader-title-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.howto-reader-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.howto-reader-status {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.howto-reader-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.howto-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.howto-update-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(20, 28, 24, 0.42);
+}
+
+.howto-update-sheet[hidden] {
+  display: none !important;
+}
+
+.howto-update-card {
+  position: relative;
+  width: min(440px, 100%);
+  background: var(--surface);
+  border-radius: 16px 16px 12px 12px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md, 0 12px 32px rgba(0, 0, 0, 0.16));
+  padding: 20px 18px 16px;
+}
+
+.howto-update-card h2 {
+  margin: 0 28px 8px 0;
+  font-size: 1.05rem;
+}
+
+.howto-update-desc {
+  margin: 0 0 14px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.howto-update-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.howto-update-actions .btn-primary,
+.howto-update-actions .btn-ghost,
+.howto-download-link {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.howto-reset-btn {
+  margin-top: 12px;
+}
+
+.howto-update-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+@media (min-width: 781px) {
+  .howto-update-sheet {
+    align-items: center;
+  }
+
+  .howto-update-card {
+    border-radius: 14px;
+  }
+
+  .sidebar-howto.desktop-only-flex {
+    display: flex !important;
+  }
 }
 
 /* Main two-column reading layout (desktop) */
@@ -1741,7 +1958,15 @@ button {
   body[data-mobile-view="module-detail"] #today,
   body[data-mobile-view="module-detail"] #mobile-modules-view,
   body[data-mobile-view="profile"] #today,
-  body[data-mobile-view="profile"] #mobile-modules-view {
+  body[data-mobile-view="profile"] #mobile-modules-view,
+  body[data-mobile-view="howto"] #today,
+  body[data-mobile-view="howto"] #mobile-modules-view,
+  body[data-mobile-view="howto"] .layout,
+  body[data-mobile-view="howto"] .site-footer {
+    display: none !important;
+  }
+
+  body[data-mobile-view="howto"] .mobile-tabbar {
     display: none !important;
   }
 
@@ -1759,8 +1984,13 @@ button {
   body[data-mobile-view="today"] #mobile-subbar,
   body[data-mobile-view="recipes"] #mobile-subbar,
   body[data-mobile-view="modules"] #mobile-subbar,
-  body[data-mobile-view="profile"] #mobile-subbar {
+  body[data-mobile-view="profile"] #mobile-subbar,
+  body[data-mobile-view="howto"] #mobile-subbar {
     display: none !important;
+  }
+
+  body[data-mobile-view="howto"] .mobile-modules-view {
+    padding-bottom: 0;
   }
 
   .today-inner {

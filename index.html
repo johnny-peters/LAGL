@@ -99,6 +99,7 @@
   <div class="layout">
     <aside id="sidebar" class="sidebar" aria-label="生活模块导航">
       <nav id="module-nav" class="module-nav"></nav>
+      <div id="sidebar-howto" class="sidebar-howto desktop-only-flex"></div>
     </aside>
 
     <main id="main-content" class="main-content" tabindex="-1">
@@ -177,11 +178,58 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+  <div id="howto-reader" class="howto-reader" hidden>
+    <div class="howto-reader-bar">
+      <button id="howto-close-btn" class="subbar-back-btn" type="button">
+        <span aria-hidden="true">←</span>
+        <span>返回</span>
+      </button>
+      <div class="howto-reader-title-wrap">
+        <strong class="howto-reader-title">高性价比人生指南</strong>
+        <span id="howto-reader-status" class="howto-reader-status"></span>
+      </div>
+      <div class="howto-reader-actions">
+        <button id="howto-update-btn" class="text-link-btn" type="button" disabled>检查中…</button>
+      </div>
+    </div>
+    <iframe
+      id="howto-frame"
+      class="howto-frame"
+      title="高性价比人生指南"
+      sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+    ></iframe>
+  </div>
+
+  <div id="howto-update-sheet" class="howto-update-sheet" hidden>
+    <div class="howto-update-card" role="dialog" aria-modal="true" aria-labelledby="howto-update-title">
+      <h2 id="howto-update-title">更新高性价比人生指南</h2>
+      <p class="howto-update-desc">
+        指南约 3MB，可先尝试在线拉取最新版；若浏览器跨域受限，也可下载后导入本地 HTML。
+      </p>
+      <div class="howto-update-actions">
+        <button id="howto-remote-update-btn" class="btn-primary" type="button">尝试在线更新</button>
+        <button id="howto-import-btn" class="btn-ghost" type="button">导入本地 HTML</button>
+        <a
+          id="howto-download-link"
+          class="btn-ghost howto-download-link"
+          href="https://github.com/eternity4719/HowToLiveBetter/releases/download/epub-latest/HowToLiveBetter.html"
+          target="_blank"
+          rel="noopener noreferrer"
+        >打开下载页</a>
+      </div>
+      <button id="howto-reset-btn" class="text-link-btn howto-reset-btn" type="button">恢复内置版本</button>
+      <button id="howto-update-close-btn" class="icon-btn howto-update-close" type="button" aria-label="关闭更新面板">关闭</button>
+    </div>
+  </div>
+
+  <input id="howto-file-input" type="file" accept=".html,text/html" hidden />
+
   <script src="vendor/marked.min.js"></script>
   <script src="vendor/purify.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/profile.js"></script>
   <script src="js/content.js"></script>
+  <script src="js/howto.js"></script>
   <script src="js/today.js"></script>
 </body>
 </html>

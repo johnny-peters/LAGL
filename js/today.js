@@ -9,9 +9,10 @@
     dietTab: 'guide', // 'guide' | 'recipes'
     selectedRecipePath: null,
     drawerOpen: false,
-    mobileView: 'today', // 'today' | 'recipes' | 'recipe-detail' | 'modules' | 'module-detail' | 'profile'
+    mobileView: 'today', // 'today' | 'recipes' | 'recipe-detail' | 'modules' | 'module-detail' | 'profile' | 'howto'
     mobileReturnView: 'today',
-    toastTimer: null
+    toastTimer: null,
+    howtoOpen: false
   };
 
   function isMobileViewport() {
@@ -694,6 +695,96 @@
     }
   }
 
+  function getHowtoUpdateButtonState() {
+    if (!window.LAGL.howto || typeof window.LAGL.howto.getUpdateStatus !== 'function') {
+      return { label: '可更新', canUpdate: true, state: 'available' };
+    }
+    return window.LAGL.howto.getUpdateStatus();
+  }
+
+  function buildHowtoUpdateButtonHtml(extraClass) {
+    var esc = window.LAGL.content.escapeHtml;
+    var info = getHowtoUpdateButtonState();
+    var disabled = !info.canUpdate;
+    return (
+      '<button type="button" class="action-chip' +
+      (extraClass ? ' ' + extraClass : '') +
+      (disabled ? ' is-disabled' : '') +
+      '" data-howto-update="true"' +
+      (disabled ? ' disabled aria-disabled="true"' : '') +
+      '>' +
+      esc(info.label || '可更新') +
+      '</button>'
+    );
+  }
+
+  function buildHowtoCardHtml(variant) {
+    var esc = window.LAGL.content.escapeHtml;
+    var status = window.LAGL.howto ? window.LAGL.howto.getStatusText() : '当前使用内置版本，可随时更新';
+    var isSidebar = variant === 'sidebar';
+    return (
+      '<section class="howto-card' +
+      (isSidebar ? ' howto-card-sidebar' : '') +
+      '" aria-label="高性价比人生指南">' +
+      '<div class="howto-card-head">' +
+      '<span class="howto-card-kicker">内置扩展</span>' +
+      '<h2 class="howto-card-title">高性价比人生指南</h2>' +
+      '</div>' +
+      '<p class="howto-card-desc">' +
+      '用最少的钱、时间和精力换回寿命、金钱和人身自由。785 条建议，覆盖健康、急救、理财、防骗与法律红线。' +
+      '</p>' +
+      '<div class="howto-card-actions">' +
+      '<button type="button" class="action-chip action-chip-primary" data-howto-open="true">打开阅读</button>' +
+      buildHowtoUpdateButtonHtml() +
+      '</div>' +
+      '<p class="howto-card-status" data-howto-status="true">' +
+      esc(status) +
+      '</p>' +
+      '</section>'
+    );
+  }
+
+  function applyHowtoUpdateButtonState(btn, info) {
+    if (!btn || !info) return;
+    btn.textContent = info.label || '可更新';
+    var disabled = !info.canUpdate;
+    btn.disabled = disabled;
+    btn.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+    btn.classList.toggle('is-disabled', disabled);
+  }
+
+  function refreshHowtoStatusLabels() {
+    if (!window.LAGL.howto) return;
+    var status = window.LAGL.howto.getStatusText();
+    var info = getHowtoUpdateButtonState();
+    document.querySelectorAll('[data-howto-status]').forEach(function (el) {
+      el.textContent = status;
+    });
+    var readerStatus = document.getElementById('howto-reader-status');
+    if (readerStatus) readerStatus.textContent = status;
+    document.querySelectorAll('[data-howto-update]').forEach(function (btn) {
+      applyHowtoUpdateButtonState(btn, info);
+    });
+    var readerUpdateBtn = document.getElementById('howto-update-btn');
+    if (readerUpdateBtn) applyHowtoUpdateButtonState(readerUpdateBtn, info);
+  }
+
+  async function refreshHowtoUpdateState(options) {
+    if (!window.LAGL.howto || typeof window.LAGL.howto.checkForUpdates !== 'function') {
+      refreshHowtoStatusLabels();
+      return null;
+    }
+    refreshHowtoStatusLabels();
+    try {
+      var info = await window.LAGL.howto.checkForUpdates(options || {});
+      refreshHowtoStatusLabels();
+      return info;
+    } catch (_err) {
+      refreshHowtoStatusLabels();
+      return null;
+    }
+  }
+
   function renderSidebar() {
     var nav = document.getElementById('module-nav');
     if (!nav || !state.manifest) return;
@@ -735,6 +826,11 @@
         );
       })
       .join('');
+
+    var sidebarHowto = document.getElementById('sidebar-howto');
+    if (sidebarHowto) {
+      sidebarHowto.innerHTML = buildHowtoCardHtml('sidebar');
+    }
   }
 
   function renderMobileModulesDirectory() {
@@ -742,39 +838,41 @@
     if (!host || !state.manifest) return;
     var esc = window.LAGL.content.escapeHtml;
 
-    host.innerHTML = state.manifest.groups
-      .map(function (group) {
-        var cards = group.modules
-          .map(function (modId) {
-            var mod = state.manifest.modules[modId];
-            if (!mod) return '';
-            return (
-              '<button type="button" class="mobile-module-card" data-mobile-open-module="' +
-              esc(mod.id) +
-              '">' +
-              '<span class="mobile-module-name">' +
-              esc(mod.title) +
-              '</span>' +
-              '<span class="mobile-module-sub">' +
-              esc(mod.subtitle || '') +
-              '</span>' +
-              '</button>'
-            );
-          })
-          .join('');
+    host.innerHTML =
+      state.manifest.groups
+        .map(function (group) {
+          var cards = group.modules
+            .map(function (modId) {
+              var mod = state.manifest.modules[modId];
+              if (!mod) return '';
+              return (
+                '<button type="button" class="mobile-module-card" data-mobile-open-module="' +
+                esc(mod.id) +
+                '">' +
+                '<span class="mobile-module-name">' +
+                esc(mod.title) +
+                '</span>' +
+                '<span class="mobile-module-sub">' +
+                esc(mod.subtitle || '') +
+                '</span>' +
+                '</button>'
+              );
+            })
+            .join('');
 
-        return (
-          '<section class="mobile-group-section">' +
-          '<h2 class="mobile-group-title">' +
-          esc(group.title) +
-          '</h2>' +
-          '<div class="mobile-module-grid">' +
-          cards +
-          '</div>' +
-          '</section>'
-        );
-      })
-      .join('');
+          return (
+            '<section class="mobile-group-section">' +
+            '<h2 class="mobile-group-title">' +
+            esc(group.title) +
+            '</h2>' +
+            '<div class="mobile-module-grid">' +
+            cards +
+            '</div>' +
+            '</section>'
+          );
+        })
+        .join('') +
+      buildHowtoCardHtml('mobile');
   }
 
   function findGroupTitle(groupId) {
@@ -1087,13 +1185,61 @@
     }
   }
 
+  function setHowtoUpdateSheetOpen(open) {
+    var sheet = document.getElementById('howto-update-sheet');
+    if (!sheet) return;
+    sheet.hidden = !open;
+  }
+
+  async function openHowtoReader() {
+    if (!window.LAGL.howto) {
+      showToast('指南模块未加载');
+      return;
+    }
+    var reader = document.getElementById('howto-reader');
+    var frame = document.getElementById('howto-frame');
+    if (!reader || !frame) return;
+
+    var resolved = await window.LAGL.howto.resolveReaderSrc();
+    frame.src = resolved.src;
+    refreshHowtoStatusLabels();
+    reader.hidden = false;
+    state.howtoOpen = true;
+    state.mobileReturnView = state.mobileView === 'howto' ? 'modules' : state.mobileView || 'modules';
+    if (isMobileViewport()) {
+      state.mobileView = 'howto';
+      syncMobileChrome();
+      syncHistory(true);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function closeHowtoReader() {
+    var reader = document.getElementById('howto-reader');
+    var frame = document.getElementById('howto-frame');
+    if (frame) frame.src = 'about:blank';
+    if (reader) reader.hidden = true;
+    state.howtoOpen = false;
+    setHowtoUpdateSheetOpen(false);
+    if (window.LAGL.howto) window.LAGL.howto.revokeBlobUrl();
+    if (isMobileViewport() && state.mobileView === 'howto') {
+      state.mobileView = state.mobileReturnView || 'modules';
+      syncMobileChrome();
+      syncHistory(false);
+    }
+  }
+
   function syncMobileChrome() {
     document.body.setAttribute('data-mobile-view', state.mobileView);
 
     var activeTab = 'today';
     if (state.mobileView === 'recipes' || state.mobileView === 'recipe-detail') {
       activeTab = 'recipes';
-    } else if (state.mobileView === 'modules' || state.mobileView === 'module-detail') {
+    } else if (
+      state.mobileView === 'modules' ||
+      state.mobileView === 'module-detail' ||
+      state.mobileView === 'howto'
+    ) {
       activeTab = 'modules';
     } else if (state.mobileView === 'profile') {
       activeTab = 'profile';
@@ -1144,6 +1290,9 @@
       if (backLabel) backLabel.textContent = returnLabelMap[state.mobileReturnView] || '返回';
       if (subTitle) subTitle.textContent = (mod && mod.title) || '生活指南';
       if (subExtra) subExtra.innerHTML = '';
+    } else if (state.mobileView === 'howto') {
+      // howto reader has its own top bar
+      subbar.hidden = true;
     } else {
       subbar.hidden = true;
     }
@@ -1204,13 +1353,17 @@
       view === 'recipe-detail' ||
       view === 'modules' ||
       view === 'module-detail' ||
-      view === 'profile'
+      view === 'profile' ||
+      view === 'howto'
     ) {
       state.mobileView = view;
     }
   }
 
   function switchMobileTab(tab) {
+    if (state.howtoOpen && tab !== 'howto') {
+      closeHowtoReader();
+    }
     state.mobileReturnView = tab;
     if (tab === 'today') {
       state.mobileView = 'today';
@@ -1352,6 +1505,15 @@
     var drawerBackdrop = document.getElementById('drawer-backdrop');
     var mobileBackBtn = document.getElementById('mobile-back-btn');
     var brandLink = document.getElementById('brand-link');
+    var howtoCloseBtn = document.getElementById('howto-close-btn');
+    var howtoUpdateBtn = document.getElementById('howto-update-btn');
+    var howtoUpdateCloseBtn = document.getElementById('howto-update-close-btn');
+    var howtoRemoteBtn = document.getElementById('howto-remote-update-btn');
+    var howtoImportBtn = document.getElementById('howto-import-btn');
+    var howtoResetBtn = document.getElementById('howto-reset-btn');
+    var howtoFileInput = document.getElementById('howto-file-input');
+    var howtoUpdateSheet = document.getElementById('howto-update-sheet');
+    var howtoDownloadLink = document.getElementById('howto-download-link');
 
     if (openProfileBtn) openProfileBtn.addEventListener('click', openProfileDrawer);
     if (closeProfileBtn) closeProfileBtn.addEventListener('click', closeProfileDrawer);
@@ -1361,24 +1523,141 @@
       brandLink.addEventListener('click', function (e) {
         if (isMobileViewport()) {
           e.preventDefault();
+          if (state.howtoOpen) closeHowtoReader();
           switchMobileTab('today');
         }
       });
     }
 
+    if (howtoCloseBtn) howtoCloseBtn.addEventListener('click', closeHowtoReader);
+    if (howtoUpdateBtn) {
+      howtoUpdateBtn.addEventListener('click', function () {
+        if (howtoUpdateBtn.disabled) return;
+        var updateInfo = getHowtoUpdateButtonState();
+        if (!updateInfo.canUpdate) {
+          showToast('当前已是最新版本');
+          return;
+        }
+        setHowtoUpdateSheetOpen(true);
+      });
+    }
+    if (howtoUpdateCloseBtn) {
+      howtoUpdateCloseBtn.addEventListener('click', function () {
+        setHowtoUpdateSheetOpen(false);
+      });
+    }
+    if (howtoUpdateSheet) {
+      howtoUpdateSheet.addEventListener('click', function (e) {
+        if (e.target === howtoUpdateSheet) setHowtoUpdateSheetOpen(false);
+      });
+    }
+    if (howtoDownloadLink && window.LAGL.howto) {
+      howtoDownloadLink.href = window.LAGL.howto.UPDATE_URL;
+    }
+    if (howtoImportBtn && howtoFileInput) {
+      howtoImportBtn.addEventListener('click', function () {
+        howtoFileInput.click();
+      });
+    }
+    if (howtoFileInput) {
+      howtoFileInput.addEventListener('change', async function () {
+        var file = howtoFileInput.files && howtoFileInput.files[0];
+        howtoFileInput.value = '';
+        if (!file || !window.LAGL.howto) return;
+        try {
+          showToast('正在导入指南…');
+          await window.LAGL.howto.importFile(file);
+          await refreshHowtoUpdateState({ force: true });
+          setHowtoUpdateSheetOpen(false);
+          showToast('已导入指南文件');
+          if (state.howtoOpen) {
+            await openHowtoReader();
+          }
+        } catch (err) {
+          showToast((err && err.message) || '导入失败');
+        }
+      });
+    }
+    if (howtoRemoteBtn) {
+      howtoRemoteBtn.addEventListener('click', async function () {
+        if (!window.LAGL.howto) return;
+        howtoRemoteBtn.disabled = true;
+        howtoRemoteBtn.textContent = '更新中…';
+        try {
+          await window.LAGL.howto.tryRemoteUpdate();
+          await refreshHowtoUpdateState({ force: true });
+          setHowtoUpdateSheetOpen(false);
+          showToast('已更新到最新版');
+          if (state.howtoOpen) {
+            await openHowtoReader();
+          }
+        } catch (_err) {
+          showToast('在线更新受限，请下载后点「导入本地 HTML」');
+        } finally {
+          howtoRemoteBtn.disabled = false;
+          howtoRemoteBtn.textContent = '尝试在线更新';
+        }
+      });
+    }
+    if (howtoResetBtn) {
+      howtoResetBtn.addEventListener('click', async function () {
+        if (!window.LAGL.howto) return;
+        try {
+          await window.LAGL.howto.resetToBundled();
+          await refreshHowtoUpdateState({ force: true });
+          setHowtoUpdateSheetOpen(false);
+          showToast('已恢复内置版本');
+          if (state.howtoOpen) {
+            await openHowtoReader();
+          }
+        } catch (err) {
+          showToast((err && err.message) || '恢复失败');
+        }
+      });
+    }
+
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && state.drawerOpen) {
-        closeProfileDrawer();
+      if (e.key === 'Escape') {
+        if (!document.getElementById('howto-update-sheet').hidden) {
+          setHowtoUpdateSheetOpen(false);
+          return;
+        }
+        if (state.howtoOpen) {
+          closeHowtoReader();
+          return;
+        }
+        if (state.drawerOpen) {
+          closeProfileDrawer();
+        }
       }
     });
 
     document.addEventListener('click', function (e) {
       var target = e.target.closest(
-        '[data-nav-module], [data-open-profile], [data-go-profile-tab], [data-open-recipe], [data-diet-tab], [data-select-recipe], [data-quick-condition], [data-quick-done], [data-cycle-recipe], [data-copy-recipe], [data-checkin], [data-mobile-tab], [data-mobile-open-module]'
+        '[data-nav-module], [data-open-profile], [data-go-profile-tab], [data-open-recipe], [data-diet-tab], [data-select-recipe], [data-quick-condition], [data-quick-done], [data-cycle-recipe], [data-copy-recipe], [data-checkin], [data-mobile-tab], [data-mobile-open-module], [data-howto-open], [data-howto-update]'
       );
       if (!target) return;
 
+      if (target.hasAttribute('data-howto-open')) {
+        openHowtoReader();
+        return;
+      }
+
+      if (target.hasAttribute('data-howto-update')) {
+        if (target.disabled || target.getAttribute('aria-disabled') === 'true') {
+          return;
+        }
+        var updateInfo = getHowtoUpdateButtonState();
+        if (!updateInfo.canUpdate) {
+          showToast('当前已是最新版本');
+          return;
+        }
+        setHowtoUpdateSheetOpen(true);
+        return;
+      }
+
       if (target.hasAttribute('data-mobile-tab')) {
+        if (state.howtoOpen) closeHowtoReader();
         switchMobileTab(target.getAttribute('data-mobile-tab'));
         return;
       }
@@ -1530,6 +1809,11 @@
       renderTodayStrip();
       await renderActiveModule();
       updateSourceBadge();
+      refreshHowtoUpdateState();
+
+      if (state.mobileView === 'howto') {
+        await openHowtoReader();
+      }
 
       // Background non-blocking sync with GitHub Raw
       window.LAGL.content.syncRemoteInBackground(state.manifest);

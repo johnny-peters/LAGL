@@ -11,7 +11,11 @@
     dailyOverrideKey: 'lagl.dailyOverride',
     sessionCachePrefix: 'lagl.cache.v1.',
     remoteTimeoutMs: 5000,
-    localTimeoutMs: 12000
+    localTimeoutMs: 12000,
+    howtoBundledPath: 'vendor/HowToLiveBetter.html',
+    howtoUpdateUrl:
+      'https://github.com/eternity4719/HowToLiveBetter/releases/download/epub-latest/HowToLiveBetter.html',
+    howtoSiteUrl: 'https://eternity4719.github.io/HowToLiveBetter/'
   };
 
   config.repoUrl = 'https://github.com/' + config.owner + '/' + config.repo;
