@@ -1,6 +1,7 @@
 ---
 title: 山药小米饭配冬瓜蒸豆腐
 kind: day
+cuisine: 家常
 carb: 55
 protein: 20
 fat: 25

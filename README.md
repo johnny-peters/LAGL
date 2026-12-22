@@ -34,7 +34,7 @@ git push -u origin main
 - `js/profile.js`：本机体检档案（`localStorage` 键 `lagl.profile`）、食谱忌口与过敏原过滤、可解释步数计算
 - `js/today.js`：今日条稳定抽取、模块切换与页面交互
 - `vendor/`：`marked` 与 `DOMPurify` 的本地副本
-- `content/manifest.json` 与 `content/<module>/*.md`：四组十二模块正文及 7 份一日食谱
+- `content/manifest.json` 与 `content/<module>/*.md`：四组十二模块正文及 30 份一日食谱（覆盖粤式、川湘、江浙、北方、西北、日韩、东南亚、西式轻食、素食、快手等风味）
 
 ## 免责声明
 

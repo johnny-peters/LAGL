@@ -1,6 +1,7 @@
 ---
 title: 紫薯玉米配木耳炒鸡片
 kind: day
+cuisine: 家常
 carb: 52
 protein: 24
 fat: 24

@@ -5,6 +5,7 @@
     manifest: null,
     recipes: [],
     recipesLoaded: false,
+    recipeCuisine: 'all',
     activeModuleId: 'diet',
     dietTab: 'guide', // 'guide' | 'recipes'
     selectedRecipePath: null,
@@ -112,10 +113,16 @@
       return;
     }
     var current = getTodayRecipe(filtered.available, today.key);
-    var idx = filtered.available.findIndex(function (r) {
-      return current && r.path === current.path;
+    var candidates = filtered.available.filter(function (r) {
+      if (current && r.path === current.path) return false;
+      return !current || !current.meta.cuisine || r.meta.cuisine !== current.meta.cuisine;
     });
-    var next = filtered.available[(idx + 1) % filtered.available.length];
+    if (candidates.length === 0) {
+      candidates = filtered.available.filter(function (r) {
+        return !current || r.path !== current.path;
+      });
+    }
+    var next = candidates[Math.floor(Math.random() * candidates.length)];
     saveDailyOverride(today.key, next.path);
     renderTodayStrip();
     if (state.activeModuleId === 'diet') {
@@ -509,6 +516,7 @@
           '<div class="card-head-left">' +
           '<span class="card-label">今日食谱</span>' +
           '<span class="card-meta">' +
+          (todayRecipe.meta.cuisine ? esc(todayRecipe.meta.cuisine) + ' · ' : '') +
           esc(exclNote) +
           '</span>' +
           '</div>' +
@@ -943,14 +951,67 @@
       return;
     }
 
-    var stillAvailable = filtered.available.some(function (r) {
+    var cuisineCounts = {};
+    var cuisineOrder = [];
+    filtered.available.forEach(function (r) {
+      var c = r.meta.cuisine || '其他';
+      if (!cuisineCounts[c]) {
+        cuisineCounts[c] = 0;
+        cuisineOrder.push(c);
+      }
+      cuisineCounts[c] += 1;
+    });
+    if (state.recipeCuisine !== 'all' && !cuisineCounts[state.recipeCuisine]) {
+      state.recipeCuisine = 'all';
+    }
+    var visibleRecipes =
+      state.recipeCuisine === 'all'
+        ? filtered.available
+        : filtered.available.filter(function (r) {
+            return (r.meta.cuisine || '其他') === state.recipeCuisine;
+          });
+
+    var cuisineChip = function (value, label, count) {
+      var active = state.recipeCuisine === value;
+      return (
+        '<button type="button" class="quick-pill' +
+        (active ? ' is-active' : '') +
+        '" data-recipe-cuisine="' +
+        esc(value) +
+        '" aria-pressed="' +
+        (active ? 'true' : 'false') +
+        '">' +
+        esc(label) +
+        ' ' +
+        count +
+        '</button>'
+      );
+    };
+    var cuisineBar =
+      cuisineOrder.length > 1
+        ? '<div class="cuisine-filter-row" role="group" aria-label="按风味筛选">' +
+          cuisineChip('all', '全部', filtered.available.length) +
+          cuisineOrder
+            .map(function (c) {
+              return cuisineChip(c, c, cuisineCounts[c]);
+            })
+            .join('') +
+          '</div>'
+        : '';
+
+    var stillVisible = visibleRecipes.some(function (r) {
       return r.path === state.selectedRecipePath;
     });
-    if (!stillAvailable) {
-      state.selectedRecipePath = (todayRecipe || filtered.available[0]).path;
+    if (!stillVisible) {
+      var todayVisible =
+        todayRecipe &&
+        visibleRecipes.some(function (r) {
+          return r.path === todayRecipe.path;
+        });
+      state.selectedRecipePath = (todayVisible ? todayRecipe : visibleRecipes[0]).path;
     }
 
-    var cardsHtml = filtered.available
+    var cardsHtml = visibleRecipes
       .map(function (recipe) {
         var isToday = todayRecipe && recipe.path === todayRecipe.path;
         var isSelected = !mobile && recipe.path === state.selectedRecipePath;
@@ -967,6 +1028,9 @@
           '</span>' +
           (isToday ? '<span class="tag tag-accent">今日</span>' : '') +
           '</div>' +
+          (recipe.meta.cuisine
+            ? '<div class="recipe-cuisine">' + esc(recipe.meta.cuisine) + '</div>'
+            : '') +
           '<div class="recipe-meta-line">碳水 ' +
           esc(recipe.meta.carb) +
           '% · 蛋白 ' +
@@ -991,7 +1055,8 @@
       })
       .join('');
 
-    panel.innerHTML = tabsHtml + filterBar + '<div class="recipe-list">' + cardsHtml + '</div>';
+    panel.innerHTML =
+      tabsHtml + filterBar + cuisineBar + '<div class="recipe-list">' + cardsHtml + '</div>';
   }
 
   function renderExercisePanel() {
@@ -1634,9 +1699,15 @@
 
     document.addEventListener('click', function (e) {
       var target = e.target.closest(
-        '[data-nav-module], [data-open-profile], [data-go-profile-tab], [data-open-recipe], [data-diet-tab], [data-select-recipe], [data-quick-condition], [data-quick-done], [data-cycle-recipe], [data-copy-recipe], [data-checkin], [data-mobile-tab], [data-mobile-open-module], [data-howto-open], [data-howto-update]'
+        '[data-nav-module], [data-open-profile], [data-go-profile-tab], [data-open-recipe], [data-diet-tab], [data-select-recipe], [data-quick-condition], [data-quick-done], [data-cycle-recipe], [data-copy-recipe], [data-checkin], [data-mobile-tab], [data-mobile-open-module], [data-howto-open], [data-howto-update], [data-recipe-cuisine]'
       );
       if (!target) return;
+
+      if (target.hasAttribute('data-recipe-cuisine')) {
+        state.recipeCuisine = target.getAttribute('data-recipe-cuisine') || 'all';
+        renderActiveModule();
+        return;
+      }
 
       if (target.hasAttribute('data-howto-open')) {
         openHowtoReader();

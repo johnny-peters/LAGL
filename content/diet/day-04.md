@@ -1,6 +1,7 @@
 ---
 title: 番茄牛肉藜麦碗
 kind: day
+cuisine: 西式轻食
 carb: 45
 protein: 30
 fat: 25

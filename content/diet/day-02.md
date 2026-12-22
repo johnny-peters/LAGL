@@ -1,6 +1,7 @@
 ---
 title: 杂粮粥与鸡胸炒时蔬
 kind: day
+cuisine: 家常
 carb: 48
 protein: 27
 fat: 25

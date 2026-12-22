@@ -1,6 +1,7 @@
 ---
 title: 清蒸鲈鱼配糙米饭
 kind: day
+cuisine: 粤式
 carb: 50
 protein: 25
 fat: 25

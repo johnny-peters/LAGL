@@ -1,6 +1,7 @@
 ---
 title: 燕麦牛奶配蒸蛋与清炒时蔬
 kind: day
+cuisine: 快手
 carb: 50
 protein: 22
 fat: 28

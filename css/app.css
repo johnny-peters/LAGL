@@ -1278,6 +1278,41 @@ button {
   color: var(--text-secondary);
 }
 
+.recipe-cuisine {
+  align-self: flex-start;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.cuisine-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+
+@media (max-width: 780px) {
+  .cuisine-filter-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 10px -14px 12px;
+    padding: 0 14px 2px;
+    scrollbar-width: none;
+  }
+
+  .cuisine-filter-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cuisine-filter-row .quick-pill {
+    flex-shrink: 0;
+  }
+}
+
 .recipe-tags {
   display: flex;
   flex-wrap: wrap;

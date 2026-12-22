@@ -1,6 +1,7 @@
 ---
 title: 菌菇豆腐鲜汤面
 kind: day
+cuisine: 家常
 carb: 55
 protein: 20
 fat: 25
