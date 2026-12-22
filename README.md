@@ -13,16 +13,6 @@ python -m http.server 4173
 
 随后在浏览器打开 `http://127.0.0.1:4173`。
 
-## 推送到 GitHub 后生效
-
-仓库配置位于 `js/config.js`（默认指向 `vaekeen/LAGL` 的 `main` 分支）。将本项目推送到 `main` 分支后，页面就会自动从 `https://raw.githubusercontent.com/vaekeen/LAGL/main/content/...` 拉取最新 Markdown 内容，顶栏状态徽章会显示「内容源：GitHub Raw」。
-
-```powershell
-git init -b main
-git remote add origin https://github.com/vaekeen/LAGL.git
-git add .
-git commit -m "init LAGL static site"
-git push -u origin main
 ```
 
 ## 目录说明
